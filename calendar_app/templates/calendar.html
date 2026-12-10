@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}我的行事曆｜個人行事曆{% endblock %}
+{% block body_class %}calendar-body{% endblock %}
+{% block body %}
+<div id="calendar-app" v-cloak>
+<header class="calendar-header">
+  <button class="btn icon-btn d-xl-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="開啟日期導覽">☰</button>
+  {% include '_brand.html' %}
+  <form class="calendar-search" role="search" @submit.prevent="loadEvents"><label class="visually-hidden" for="search">搜尋目前期間的標題或地點</label><span aria-hidden="true">⌕</span><input id="search" type="search" v-model="query" @input="scheduleSearch" maxlength="100" placeholder="搜尋當期行程或地點"><kbd class="d-none d-lg-inline">當期</kbd></form>
+  <div class="account"><span class="avatar" aria-hidden="true">{{ user.display_name[0] }}</span><span class="d-none d-md-inline">{{ user.display_name }}</span><button class="btn btn-link" @click="logout" :disabled="logoutBusy">登出</button></div>
+</header>
+<div class="calendar-layout">
+<aside class="offcanvas-xl offcanvas-start sidebar" tabindex="-1" id="sidebar" aria-label="日期導覽">
+  <div class="offcanvas-header"><h2 class="h5">日期導覽</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="關閉日期導覽"></button></div>
+  <div class="offcanvas-body">
+    <button class="btn btn-primary new-event" @click="openNew()"><span aria-hidden="true">＋</span> 新增行程</button>
+    <div class="mini-calendar">
+      <div class="mini-title"><strong v-text="monthLabel(miniDate)"></strong><div><button class="btn icon-btn" @click="moveMini(-1)" aria-label="迷你月曆上一個月">‹</button><button class="btn icon-btn" @click="moveMini(1)" aria-label="迷你月曆下一個月">›</button></div></div>
+      <div class="mini-grid"><span v-for="day in weekdays" v-text="day"></span><button v-for="day in miniDays" :key="day" @click="selectDate(day)" :class="{muted: day.slice(0,7) !== miniDate.slice(0,7), selected: day === selectedDate, today: day === today}" :aria-label="day" :aria-pressed="day === selectedDate" v-text="Number(day.slice(8))"></button></div>
+    </div>
+    <label class="form-label small-label" for="date-picker">跳至日期</label><input id="date-picker" class="form-control" type="date" min="0002-01-01" max="9998-12-01" :value="selectedDate" @change="selectDate($event.target.value)">
+    <div class="sidebar-section"><h2>我的行事曆</h2><p class="my-calendar"><span aria-hidden="true">▣</span> {{ user.display_name }}的行事曆</p></div>
+    <div class="sidebar-section"><h2>行程色彩</h2><div class="legend-item" v-for="(label, color) in colors" :key="color"><span class="color-dot" :class="'dot-' + color" aria-hidden="true"></span><span v-text="label"></span></div></div>
+    <div class="sidebar-bottom"><span aria-hidden="true">✦</span><p>把忙碌排好，<br>也把快樂留好。</p><small>顯示時區 Asia/Taipei · UTC+8</small></div>
+  </div>
+</aside>
+<main id="main" class="calendar-main">
+  <div class="calendar-toolbar">
+    <div class="period-navigation"><button class="btn btn-outline-secondary today-btn" @click="goToday">今天</button><button class="btn icon-btn" @click="navigate(-1)" aria-label="前一期間">‹</button><button class="btn icon-btn" @click="navigate(1)" aria-label="下一期間">›</button><h1 v-text="periodLabel"></h1></div>
+    <div class="view-switch" role="group" aria-label="行事曆檢視"><button v-for="(label, key) in views" :key="key" @click="setView(key)" :class="{active: view === key}" :aria-pressed="view === key" v-text="label"></button></div>
+  </div>
+  <div class="calendar-context"><span><span class="context-dot" aria-hidden="true"></span> 我的日常 <span class="context-divider">/</span> <span v-text="views[view]"></span>檢視</span><span v-text="status === 'loading' ? '載入中…' : events.length + ' 筆行程'"></span></div>
+  <div class="status-banner alert alert-danger" v-if="error" role="alert"><span v-text="error"></span> <button class="btn btn-sm btn-outline-danger" @click="loadEvents">重新載入</button><button class="btn btn-sm btn-link" v-if="csrfFailed" @click="refreshToken">更新安全驗證</button></div>
+  <div class="status-banner alert alert-success" v-if="notice" role="status" v-text="notice"></div>
+  <div class="loading-banner" v-if="status === 'loading'" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> <span v-text="loadingMessage"></span></div>
+  <div class="empty-notice" v-if="status === 'ready' && !events.length" role="status"><span v-text="query ? '這段時間查無符合的行程' : '這段時間還沒有行程'"></span><button v-if="query" class="btn btn-link" @click="clearSearch">清除搜尋</button><button v-else class="btn btn-link" @click="openNew()">新增第一筆行程</button></div>
+  <div class="calendar-surface" :aria-busy="status === 'loading'">
+    <section v-if="view === 'month'" class="month-view" aria-label="月行事曆">
+      <div class="week-labels"><span v-for="day in weekdays" v-text="'星期' + day"></span></div>
+      <div class="month-grid"><div class="month-cell" v-for="day in visibleDays" :key="day" :class="{outside: day.slice(0,7) !== selectedDate.slice(0,7), 'is-today': day === today}">
+        <button class="date-number" @click="openNew(day)" :aria-label="day + ' 新增行程'" v-text="Number(day.slice(8))"></button>
+        <button class="month-event" v-for="event in eventsOn(day).slice(0,3)" :key="event.id" :class="'event-' + event.color" @click="openEvent(event)" :aria-label="eventLabel(event)"><span class="event-time" v-text="event.all_day ? '全天' : timeForDay(event, day)"></span><span v-text="event.title"></span></button>
+        <button class="more-events" v-if="eventsOn(day).length > 3" @click="showDayAgenda(day)" v-text="'還有 ' + (eventsOn(day).length - 3) + ' 筆'"></button>
+      </div></div>
+    </section>
+    <section v-else-if="view === 'week' || view === 'day'" class="time-view" aria-label="時間格線，可水平捲動" tabindex="0">
+      <div class="time-content" :class="{'single-day': view === 'day'}">
+        <div class="time-heading" :style="gridColumns"><span class="timezone-label">UTC+8</span><button v-for="day in visibleDays" @click="selectDayView(day)" :class="{'heading-today': day === today}"><span v-text="'週' + weekday(day)"></span><strong v-text="Number(day.slice(8))"></strong></button></div>
+        <div class="all-day-row" :style="gridColumns"><span>全天</span><div v-for="day in visibleDays"><button class="all-day-add" @click="openNew(day, null, true)" :aria-label="day + ' 新增全天行程'">＋</button><button class="month-event" v-for="event in eventsOn(day).filter(e => e.all_day).slice(0,3)" :class="'event-' + event.color" @click="openEvent(event)" :aria-label="eventLabel(event)" v-text="event.title"></button><button class="more-events" v-if="eventsOn(day).filter(e => e.all_day).length > 3" @click="showDayAgenda(day)" v-text="'還有 ' + (eventsOn(day).filter(e => e.all_day).length - 3) + ' 筆'"></button></div></div>
+        <div class="time-scroll" ref="timeScroll"><div class="time-grid" :style="gridColumns">
+          <div class="hours-column"><span v-for="hour in 24" :style="{top: ((hour - 1) * 60) + 'px'}" v-text="String(hour - 1).padStart(2, '0') + ':00'"></span><span style="top:1440px">24:00</span></div>
+          <div class="day-column" v-for="day in visibleDays" :key="day">
+            <button class="time-slot" v-for="slot in 48" :style="{top: (slot - 1) * 30 + 'px'}" @click="openNew(day, (slot - 1) * 30)" :aria-label="day + ' ' + minutesLabel((slot - 1) * 30) + ' 新增行程'"></button>
+            <button class="timed-event" v-for="segment in positionedEvents(day)" :key="segment.event.id" :class="'event-' + segment.event.color" :style="segment.style" @click="openEvent(segment.event)" :aria-label="eventLabel(segment.event)"><strong v-text="segment.event.title"></strong><small v-text="segment.label"></small><small v-if="segment.event.location" v-text="segment.event.location"></small></button>
+            <div class="now-line" v-if="day === today" :style="{top: nowMinutes + 'px'}" aria-label="目前時間"></div>
+          </div>
+        </div></div>
+      </div>
+    </section>
+    <section v-else class="agenda-view" aria-label="依日期排序的議程">
+      <div class="agenda-group" v-for="group in agendaGroups" :key="group.day"><div class="agenda-date" :class="{'text-primary': group.day === today}"><strong v-text="Number(group.day.slice(8))"></strong><span v-text="group.day.slice(0,7) + ' · 週' + weekday(group.day)"></span></div><div class="agenda-events"><button v-for="event in group.events" class="agenda-event" @click="openEvent(event)" :aria-label="eventLabel(event)"><span class="color-bar" :class="'dot-' + event.color"></span><span class="agenda-time" v-text="event.all_day ? '全天' : timeForDay(event, group.day)"></span><span class="agenda-title"><strong v-text="event.title"></strong><small v-text="event.location || '未設定地點'"></small></span><span class="event-color-label" v-text="colors[event.color]"></span></button></div></div>
+      <div class="agenda-empty" v-if="!agendaGroups.length && status === 'ready'"><span aria-hidden="true">✧</span><p>留白，也是美好的一部分。</p></div>
+    </section>
+  </div>
+</main>
+</div>
+<div class="modal fade" id="event-modal" tabindex="-1" aria-labelledby="event-modal-title" data-bs-backdrop="static">
+<div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down modal-lg"><div class="modal-content">
+  <div class="modal-header"><div><span class="eyebrow">A MOMENT TO REMEMBER</span><h2 class="modal-title fs-4" id="event-modal-title" v-text="form.id ? '行程詳細與編輯' : '新增一個期待'"></h2></div><button type="button" class="btn-close" aria-label="關閉行程視窗" @click="closeEditor" :disabled="saving"></button></div>
+  <form @submit.prevent="saveEvent" novalidate>
+    <div class="modal-body">
+      <div v-if="editorError" class="alert alert-danger" role="alert" tabindex="-1" ref="editorError"><span v-text="editorError"></span><ul class="mb-0" v-if="Object.keys(fieldErrors).length"><li v-for="(message, field) in fieldErrors" v-text="message"></li></ul><button v-if="conflict" class="btn btn-sm btn-outline-danger mt-2" type="button" @click="reloadVersion">重新讀取最新版本</button><button v-if="editorCsrfFailed" class="btn btn-sm btn-link" type="button" @click="refreshToken">更新安全驗證</button></div>
+      <fieldset :disabled="saving || editorLoading">
+      <div class="mb-3"><label class="form-label" for="event-title">行程標題 <span class="required">*</span></label><input id="event-title" class="form-control form-control-lg" v-model="form.title" maxlength="120" :aria-invalid="!!fieldErrors.title" placeholder="為這個時刻取個名字" required><small class="field-error" v-text="fieldErrors.title"></small></div>
+      <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="all-day" v-model="form.all_day"><label class="form-check-label" for="all-day">全天行程</label></div>
+      <div class="row g-3 mb-3"><div class="col-md-6"><label class="form-label" for="event-start">開始 <span class="required">*</span></label><input id="event-start" class="form-control" :type="form.all_day ? 'date' : 'datetime-local'" v-model="form.start" required :aria-invalid="!!fieldErrors.start_at || !!fieldErrors.start_date"></div><div class="col-md-6"><label class="form-label" for="event-end">結束 <span class="required">*</span></label><input id="event-end" class="form-control" :type="form.all_day ? 'date' : 'datetime-local'" v-model="form.end" required :aria-invalid="!!fieldErrors.end_at || !!fieldErrors.end_date"></div></div>
+      <p class="small text-secondary" v-text="form.all_day ? '結束日包含當日；畫面皆以台北日期顯示。' : '顯示時區：Asia/Taipei（UTC+8），不受裝置時區影響。'"></p>
+      <div class="mb-3"><label class="form-label" for="event-location">地點</label><input id="event-location" class="form-control" v-model="form.location" maxlength="255" placeholder="在哪裡，留下這段回憶"></div>
+      <fieldset class="mb-3"><legend class="form-label">行程顏色</legend><div class="color-options"><label v-for="(label, color) in colors" :key="color"><input type="radio" name="color" :value="color" v-model="form.color"><span class="color-dot" :class="'dot-' + color"></span><span v-text="label"></span></label></div></fieldset>
+      <div><label class="form-label" for="event-description">備註</label><textarea id="event-description" class="form-control" rows="3" maxlength="4000" v-model="form.description" placeholder="想記住的細節，都放在這裡。"></textarea></div>
+      </fieldset>
+      <p class="mt-3 mb-0 small text-secondary" v-if="form.id" v-text="'版本 ' + form.version + ' · 最後更新 ' + localTimestamp(form.updated_at)"></p>
+      <p v-if="editorLoading" role="status">正在讀取完整行程…</p>
+    </div>
+    <div class="modal-footer"><button v-if="form.id" class="btn btn-outline-danger me-auto" type="button" @click="deleteEvent" :disabled="saving || editorLoading">刪除行程</button><button class="btn btn-light" type="button" @click="closeEditor" :disabled="saving">取消</button><button class="btn btn-primary" type="submit" :disabled="saving || editorLoading || conflict" v-text="saving ? '處理中…' : '儲存行程'"></button></div>
+  </form>
+</div></div></div>
+</div>
+<noscript><div class="alert alert-warning m-4">行事曆需要啟用 JavaScript 才能操作。</div></noscript>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>{% endblock %}

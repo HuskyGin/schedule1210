@@ -1,0 +1,6 @@
+* text=auto eol=lf
+calendar_app/static/vendor/** -text -whitespace
+calendar_app/static/vendor/*.json text eol=lf
+calendar_app/static/vendor/*.md text eol=lf
+*.png binary
+*.pdf binary

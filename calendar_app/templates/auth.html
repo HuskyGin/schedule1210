@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}{{ '註冊' if register else '登入' }}｜個人行事曆{% endblock %}
+{% block body %}
+<header class="site-header container-xl">{% include '_brand.html' %}<a class="subtle-link" href="/">回到首頁</a></header>
+<main id="main" class="auth-layout container" data-register="{{ 'true' if register else 'false' }}">
+  <aside class="auth-aside"><span class="eyebrow">A LITTLE PLAN, A LOVELY DAY</span><h1>每一個值得期待的日子，<br>都從這裡開始。</h1><img src="{{ url_for('static', filename='images/calendar-friend.svg') }}" alt="日曆精靈" width="440" height="362"><p>把忙碌排好，也把快樂留好。<br>這是你的日常小宇宙。</p></aside>
+  <div class="auth-card" id="auth-app">
+    <span class="eyebrow">{{ 'HELLO, NEW FRIEND' if register else 'WELCOME BACK' }}</span>
+    <h2>{{ '建立你的日常小宇宙' if register else '歡迎回來' }}</h2>
+    <p class="text-secondary">{{ '註冊帳號，為重要的事留一個位置。' if register else '今天，又有什麼值得期待的事？' }}</p>
+    <div v-if="notice" class="alert alert-success" role="status" v-text="notice" v-cloak></div>
+    <div v-if="error" class="alert alert-danger" role="alert" tabindex="-1" ref="errorBox" v-cloak><span v-text="error"></span><ul v-if="Object.keys(errors).length" class="mb-0 mt-2"><li v-for="(message, field) in errors" :key="field" v-text="message"></li></ul><button v-if="csrfFailed" type="button" class="btn btn-sm btn-outline-primary mt-2" @click="refreshToken">更新安全驗證</button></div>
+    <form @submit.prevent="submit" novalidate>
+      {% if register %}<div class="mb-3"><label class="form-label" for="display_name">顯示名稱</label><input class="form-control" id="display_name" v-model="form.display_name" maxlength="50" autocomplete="nickname" :aria-invalid="!!errors.display_name" required><small class="field-error" v-text="errors.display_name"></small></div>{% endif %}
+      <div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" v-model="form.email" type="email" maxlength="254" autocomplete="username" :aria-invalid="!!errors.email" placeholder="you@example.com" required><small class="field-error" v-text="errors.email"></small></div>
+      <div class="mb-3"><label class="form-label" for="password">密碼{% if register %}<span class="text-secondary">（12～128 字）</span>{% endif %}</label><div class="input-group"><input class="form-control" id="password" v-model="form.password" :type="showPassword ? 'text' : 'password'" maxlength="128" autocomplete="{{ 'new-password' if register else 'current-password' }}" :aria-invalid="!!errors.password" required><button type="button" class="btn btn-outline-secondary" @click="showPassword = !showPassword" :aria-pressed="showPassword" v-text="showPassword ? '隱藏' : '顯示'"></button></div><small class="field-error" v-text="errors.password"></small></div>
+      {% if register %}<div class="mb-4"><label class="form-label" for="confirmation">確認密碼</label><input class="form-control" id="confirmation" v-model="form.password_confirmation" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" maxlength="128" :aria-invalid="!!errors.password_confirmation" required><small class="field-error" v-text="errors.password_confirmation"></small></div>{% endif %}
+      <button class="btn btn-primary w-100 py-3" type="submit" :disabled="busy" v-text="busy ? '處理中…' : '{{ '建立帳號' if register else '登入行事曆' }}'"></button>
+    </form>
+    <p class="text-center mt-4 mb-0">{{ '已經有帳號了？' if register else '還沒有帳號？' }} <a href="{{ '/login' if register else '/register' }}">{{ '登入' if register else '免費註冊' }}</a></p>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}"></script>{% endblock %}

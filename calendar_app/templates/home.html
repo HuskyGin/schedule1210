@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block body %}
+<div id="home-app">
+<header class="site-header container-xl">
+  {% include '_brand.html' %}
+  <nav aria-label="主要導覽" class="d-flex align-items-center gap-2">
+  {% if user %}<a class="btn btn-primary" href="/calendar">開啟行事曆</a><button class="btn btn-link" @click="logout" :disabled="busy">登出</button>
+  {% else %}<a class="btn btn-link" href="/login">登入</a><a class="btn btn-primary" href="/register">免費開始</a>{% endif %}
+  </nav>
+</header>
+<main id="main">
+  <section class="hero container-xl">
+    <div class="hero-copy">
+      <span class="eyebrow"><span aria-hidden="true">✦</span> 留一點時間，給喜歡的自己</span>
+      <h1>把重要的每一天，<br>安排得<span class="highlight">剛剛好。</span></h1>
+      <p>工作、生活，還有那些小小的期待。<br>用一份專屬行事曆，收藏你的每一個日常。</p>
+      <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+        <a class="btn btn-primary btn-lg" href="{{ '/calendar' if user else '/register' }}">{{ '開啟我的行事曆' if user else '開始安排我的一天' }}</a>
+        {% if not user %}<a class="subtle-link" href="/login">已有帳號？登入</a>{% endif %}
+      </div>
+      <div class="hero-note"><span aria-hidden="true">✓</span> 專屬你的空間 <span aria-hidden="true">·</span> 資料本機保存 <span aria-hidden="true">·</span> 無須連接外網</div>
+    </div>
+    <div class="hero-art" :class="{paused: paused}">
+      <div class="art-orbit" aria-hidden="true"></div>
+      <span class="spark spark-one" aria-hidden="true">✦</span><span class="spark spark-two" aria-hidden="true">✧</span>
+      <img class="calendar-illustration" src="{{ url_for('static', filename='images/calendar-friend.svg') }}" alt="原創日曆精靈，陪你收藏日常的小小期待" width="560" height="460">
+      <div class="floating-note note-one" aria-hidden="true"><span class="note-icon">☀</span><div><strong>留一點時間給自己</strong><small>今天，也要好好生活</small></div><span class="check-mark">✓</span></div>
+      <div class="floating-note note-two" aria-hidden="true"><span class="note-icon pink-note">♡</span><div><strong>和喜歡的人見面</strong><small>把期待放進行事曆</small></div></div>
+      <div class="art-caption">首頁行程為示意內容 <button class="motion-toggle" @click="paused = !paused" :aria-pressed="paused" v-text="paused ? '播放動畫' : '暫停動畫'"></button></div>
+    </div>
+  </section>
+  <section class="features container-xl" aria-label="功能特色">
+    <article><span class="feature-icon" aria-hidden="true">▦</span><div><h2>讓每一天，一目了然</h2><p>月、週、日與議程，自在切換你的節奏。</p></div></article>
+    <article><span class="feature-icon purple-icon" aria-hidden="true">♡</span><div><h2>自己的日常，自己珍藏</h2><p>每個帳號獨立管理，安心記錄重要時刻。</p></div></article>
+    <article><span class="feature-icon pink-icon" aria-hidden="true">⌂</span><div><h2>在這裡，安心落地</h2><p>資料保存在服務端本機，無外網也能使用。</p></div></article>
+  </section>
+  <p class="home-error container" role="alert" v-if="error" v-text="error" v-cloak></p>
+</main>
+<footer class="site-footer container-xl"><span>個人行事曆</span><span>讓時間，成為喜歡的樣子。 ✦</span></footer>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/home.js') }}"></script>{% endblock %}

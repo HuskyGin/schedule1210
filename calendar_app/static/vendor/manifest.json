@@ -1,0 +1,37 @@
+{
+  "bootstrap.min.css": {
+    "source": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css",
+    "sha256": "8f8173cb2d8f867274aeb0cb15328e60f490c7f272351e51a55f1dabb486e4ff",
+    "bytes": 232066
+  },
+  "bootstrap.bundle.min.js": {
+    "source": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js",
+    "sha256": "c6f670216aedd2c61ec83102f7e40c1c44114eecd7f37b2edc332757390c386a",
+    "bytes": 80448
+  },
+  "bootstrap.LICENSE": {
+    "source": "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/LICENSE",
+    "sha256": "4620c84ad5ce8602ff65640ed6b7c8b78ebb9e036584f0ebc1ccc88206a4bb51",
+    "bytes": 1093
+  },
+  "vue.global.prod.js": {
+    "source": "https://cdn.jsdelivr.net/npm/vue@3.0.11/dist/vue.global.prod.js",
+    "sha256": "76eca7e763e63cd08974a119382221b01f51bfbab3a1602000372a3406248239",
+    "bytes": 112265
+  },
+  "vue.LICENSE": {
+    "source": "https://cdn.jsdelivr.net/npm/vue@3.0.11/LICENSE",
+    "sha256": "1bb85cc9b13b81ef41c81c51866172fc345e0503c86726a6755b796590b70175",
+    "bytes": 1091
+  },
+  "axios.min.js": {
+    "source": "https://cdn.jsdelivr.net/npm/axios@1.13.2/dist/axios.min.js",
+    "sha256": "d90fcafb6a910de9d8662f31bfff30906ef739a29a7dfbf19b6491cc902179d0",
+    "bytes": 55259
+  },
+  "axios.LICENSE": {
+    "source": "https://cdn.jsdelivr.net/npm/axios@1.13.2/LICENSE",
+    "sha256": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+    "bytes": 1084
+  }
+}

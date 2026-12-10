@@ -1,0 +1,24 @@
+{
+  "python": "3.13.14",
+  "system": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel Core i7-14700",
+  "event_count": 10000,
+  "visible_events": 200,
+  "range_days": 42,
+  "warmup_requests": 100,
+  "measured_requests": 150,
+  "api_p50_ms": 4.74,
+  "api_p95_ms": 5.11,
+  "api_max_ms": 23.79,
+  "target_p95_ms": 500,
+  "month_browser_cold_cache_load_ms": 55.53,
+  "month_browser_load_samples_ms": [
+    41.55,
+    42.46,
+    48.23,
+    48.87,
+    45.28
+  ],
+  "month_browser_load_median_ms": 45.28,
+  "browser": "Chromium 143 / Playwright 1.57.0"
+}
